@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Camera is requested in context for scanning; only barcode lookup uses internet. -->
+    <!-- Camera is requested in context for scanning; internet is used for barcode lookup and opt-in debug household validation. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:icon="@drawable/ic_app"
         android:roundIcon="@drawable/ic_app"
         android:theme="@style/Theme.JustToBeSafe"

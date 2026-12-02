@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,7 @@ import com.justtobesafe.app.ui.screens.PantryScreen
 import com.justtobesafe.app.ui.screens.ProfileScreen
 import com.justtobesafe.app.ui.screens.PlanScreen
 import com.justtobesafe.app.ui.screens.SuppliesScreen
+import com.justtobesafe.app.ui.screens.SharedHouseholdScreen
 import com.justtobesafe.app.ui.theme.CalmUtilityTheme
 import kotlinx.coroutines.launch
 
@@ -140,6 +142,8 @@ fun JustToBeSafeApp() {
     val destination = Destination.entries.firstOrNull { it.name == destinationName } ?: Destination.HOME
     val navigationTabs = listOf(Destination.HOME, Destination.SUPPLIES, Destination.SCAN, Destination.PLAN, Destination.PROFILE)
     var selectedGuideId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showShared by rememberSaveable { mutableStateOf(false) }
+    val familyEnabled = BuildConfig.FAMILY_PROJECT.isNotBlank()
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val duration = calmMotionDuration(190)
@@ -150,15 +154,17 @@ fun JustToBeSafeApp() {
         catch (_: Exception) { planError = "Unable to unlock the household plan on this device." }
         finally { planLoaded = true }
     }
-    BackHandler(enabled = showAbout || selectedGuideId != null || destination != Destination.HOME) {
+    BackHandler(enabled = showAbout || showShared || selectedGuideId != null || destination != Destination.HOME) {
         when {
             showAbout -> showAbout = false
+            showShared -> showShared = false
             selectedGuideId != null -> selectedGuideId = null
             else -> destinationName = Destination.HOME.name
         }
     }
 
     val setDestination: (Destination) -> Unit = {
+        showShared = false
         selectedGuideId = null
         destinationName = it.name
     }
@@ -241,7 +247,12 @@ fun JustToBeSafeApp() {
                 snackbarHost = { SnackbarHost(snackbar) }
             ) { inner ->
                 val contentModifier = Modifier.fillMaxSize().padding(inner)
-                AnimatedContent(
+                if (showShared && familyEnabled) {
+                    Column(contentModifier) {
+                        TextButton(onClick = { showShared = false }) { Text("Back to ${destination.label}") }
+                        SharedHouseholdScreen()
+                    }
+                } else AnimatedContent(
                     targetState = destination to selectedGuideId,
                     transitionSpec = {
                         fadeIn(tween(durationMillis = duration)) togetherWith
@@ -275,12 +286,15 @@ fun JustToBeSafeApp() {
                             knowledge = knowledge, fullText = fullText,
                             onSelect = { selectedGuideId = it }, openOfficial = openOfficial
                         )
-                        Destination.SUPPLIES -> SuppliesScreen(checked = checked, onToggle = toggleSupply, initialSection = "pantry")
+                        Destination.SUPPLIES -> FamilyEntry(familyEnabled, "Shared pantry", { showShared = true }) {
+                            SuppliesScreen(checked = checked, onToggle = toggleSupply, initialSection = "pantry")
+                        }
                         Destination.SCAN -> PantryScreen(startScanning = true,
                             onScannerClosed = { setDestination(Destination.SUPPLIES) })
-                        Destination.PROFILE -> ProfileScreen()
-                        Destination.PLAN -> PlanScreen(plan = plan, loaded = planLoaded,
-                            error = planError, onSave = savePlan)
+                        Destination.PROFILE -> ProfileScreen(if (familyEnabled) ({ showShared = true }) else null)
+                        Destination.PLAN -> FamilyEntry(familyEnabled, "Shared plan and tasks", { showShared = true }) {
+                            PlanScreen(plan = plan, loaded = planLoaded, error = planError, onSave = savePlan)
+                        }
                     }
                 }
             }
@@ -299,4 +313,14 @@ fun JustToBeSafeApp() {
         ) },
         confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Understood") } }
     )
+}
+
+
+@Composable
+private fun FamilyEntry(enabled: Boolean, label: String, onOpen: () -> Unit, content: @Composable () -> Unit) {
+    if (!enabled) content()
+    else Column(Modifier.fillMaxSize()) {
+        TextButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(label) }
+        Box(Modifier.weight(1f)) { content() }
+    }
 }

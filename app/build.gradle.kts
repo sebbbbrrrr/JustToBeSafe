@@ -4,20 +4,39 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// A private debug build opts in explicitly. Never accept an admin or legacy service key.
+val familyProject = providers.gradleProperty("justInCaseFamilyProject").orNull.orEmpty()
+val familyKey = providers.gradleProperty("justInCaseFamilyPublishableKey").orNull.orEmpty()
+require(familyProject.isEmpty() == familyKey.isEmpty()) { "Set both family validation properties or neither." }
+require(familyProject.isEmpty() || familyProject.matches(Regex("[a-z]{20}"))) { "Invalid family project reference." }
+require(familyKey.isEmpty() || familyKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) { "Use a publishable key only." }
+
 android {
     namespace = "com.justtobesafe.app"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.justtobesafe.app"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0-prototype"
+        buildConfigField("String", "FAMILY_PROJECT", "\"\"")
+        buildConfigField("String", "FAMILY_KEY", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            if (familyProject.isNotEmpty()) {
+                applicationIdSuffix = ".familyvalidation"
+                versionNameSuffix = "-family-validation"
+                manifestPlaceholders["appLabel"] = "JustInCase Family Test"
+            }
+            buildConfigField("String", "FAMILY_PROJECT", "\"$familyProject\"")
+            buildConfigField("String", "FAMILY_KEY", "\"$familyKey\"")
+        }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
@@ -29,7 +48,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
