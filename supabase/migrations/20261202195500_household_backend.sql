@@ -114,6 +114,7 @@ end $rls$;
 create function justincase_private.command(
   p_action text,p_household uuid,p_payload jsonb
 ) returns jsonb language plpgsql security definer set search_path='' as $$
+<<household_op>>
 declare
   actor uuid := auth.uid();
   h uuid := p_household;
@@ -158,7 +159,7 @@ begin
     update public.household_invites set consumed_at=clock_timestamp()
       where id=invite_id and consumed_at is null and revoked_at is null and expires_at>clock_timestamp();
     if not found then raise exception 'Invalid or expired invite' using errcode='22023'; end if;
-    delete from justincase_private.invite_secrets where invite_secrets.invite_id=command.invite_id;
+    delete from justincase_private.invite_secrets where invite_secrets.invite_id=household_op.invite_id;
     insert into public.household_members(household_id,user_id,role) values(h,actor,invite_role);
     return jsonb_build_object('household_id',h,'role',invite_role);
   end if;
@@ -189,7 +190,7 @@ begin
       update public.household_invites set revoked_at=clock_timestamp()
         where id=invite_id and household_id=h and consumed_at is null and revoked_at is null;
       if not found then raise exception 'No active invite' using errcode='22023'; end if;
-      delete from justincase_private.invite_secrets where invite_secrets.invite_id=command.invite_id;
+      delete from justincase_private.invite_secrets where invite_secrets.invite_id=household_op.invite_id;
     elsif p_action='delete_household' then
       delete from public.households where id=h;
     else
@@ -237,7 +238,7 @@ begin
   fingerprint:=sha256(convert_to(jsonb_build_array(p_action,payload)::text,'UTF8'));
   select r.request_hash,r.revision into old_hash,old_revision
     from justincase_private.mutation_receipts r
-    where r.household_id=h and r.actor_id=actor and r.mutation_id=command.mutation_id;
+    where r.household_id=h and r.actor_id=actor and r.mutation_id=household_op.mutation_id;
   if found then
     if old_hash<>fingerprint then raise exception 'Mutation ID reused' using errcode='22023'; end if;
     return jsonb_build_object('revision',old_revision,'replayed',true);
