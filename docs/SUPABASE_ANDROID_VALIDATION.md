@@ -2,7 +2,7 @@
 
 ## Entry points and isolation
 
-- Debug builds opt in with both Gradle properties `justInCaseFamilyProject` and `justInCaseFamilyPublishableKey`. Use **only** a publishable key for the dedicated validation project. Release builds and ordinary debug builds have household sharing disabled.
+- Debug builds opt in with both Gradle properties `justInCaseFamilyProject` and `justInCaseFamilyPublishableKey`. Use **only** a publishable key for the dedicated validation project. Release builds and ordinary debug builds have household sharing disabled. The validation APK has a separate Android application ID and launcher name, so it can install alongside the local prototype without replacing its data.
 - Open Profile → Open shared household, or use the shared entry point in Inventory or Plans. Sign in with a pre-provisioned test account. There is no public registration, password recovery flow, or auto-delivered invite. The owner shares a single-use 24-hour code using Android’s share sheet.
 - The scanner, original pantry, contacts and local plan remain on the device. Nothing in them is imported or uploaded automatically. Shared pantry and plans are explicit, separate surfaces. Use made-up labels and nicknames only in the pilot.
 - Household owners manage roles, invites, access, transfer and household deletion. Editors manage records; viewers read. Saving an export asks for a destination and re-checks online access before writing unencrypted JSON to it. Household export is not an account-wide export; sign-out is not account deletion.

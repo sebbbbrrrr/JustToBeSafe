@@ -94,7 +94,7 @@ internal fun SharedHouseholdScreen() {
 
     // Capture an immutable UI view under the same lock as the disk/network operations.
     var rendered by remember { mutableStateOf(WorkspaceView()) }
-    suspend fun runAction(block: HouseholdWorkspace.() -> Unit) {
+    suspend fun runAction(block: suspend HouseholdWorkspace.() -> Unit) {
         gate.withLock {
             busy = true
             message = null
@@ -125,7 +125,7 @@ internal fun SharedHouseholdScreen() {
         }
     }
 
-    val act: (HouseholdWorkspace.() -> Unit) -> Unit = { block ->
+    val act: (suspend HouseholdWorkspace.() -> Unit) -> Unit = { block ->
         if (!busy && !gate.isLocked) scope.launch { runAction(block) }
     }
 

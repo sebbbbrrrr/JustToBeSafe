@@ -17,6 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.justtobesafe.app"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -28,6 +29,11 @@ android {
 
     buildTypes {
         debug {
+            if (familyProject.isNotEmpty()) {
+                applicationIdSuffix = ".familyvalidation"
+                versionNameSuffix = "-family-validation"
+                manifestPlaceholders["appLabel"] = "JustInCase Family Test"
+            }
             buildConfigField("String", "FAMILY_PROJECT", "\"$familyProject\"")
             buildConfigField("String", "FAMILY_KEY", "\"$familyKey\"")
         }
