@@ -46,7 +46,7 @@ import com.justtobesafe.app.ui.components.SoftCard
 
 /** Profile > Household: an honest local-only first vertical slice. */
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(openShared: (() -> Unit)? = null) {
     val context = LocalContext.current
     val store = remember(context) { LocalHouseholdStore(context) }
     var name by remember { mutableStateOf(store.readName()) }
@@ -85,12 +85,13 @@ fun ProfileScreen() {
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Family collaboration", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Family invitations and shared accounts are not connected in this prototype. " +
-                                "Your current pantry and household plan stay on this device.",
+                            if (openShared == null) "Family sharing is off in this build. Your pantry and plan stay on this device."
+                            else "Shared households are separate. Your existing pantry and plan stay on this device.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        SmallBadge("LOCAL DEVICE ONLY")
+                        if (openShared != null) Button(onClick = openShared) { Text("Open shared household") }
+                        else SmallBadge("LOCAL DEVICE ONLY")
                     }
                 }
             }
@@ -140,8 +141,8 @@ fun ProfileScreen() {
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Invite family", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Secure invitations, member roles and shared editing will be available " +
-                                "after account authentication and household synchronisation are built.",
+                            if (openShared == null) "Shared invitations are unavailable in this build."
+                            else "Open the separate shared household to manage invitations and roles.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

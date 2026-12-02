@@ -10,6 +10,10 @@ This is a private validation backend for the Android concept; it does not enable
 | F5 | Optional dependant/pet nickname and kind only. No birth dates, health notes or coordinates. |
 | F6 | Owner transfer to a current member, revocation, voluntary leave, deletion of the household and household-scoped JSON export. Ownership must be transferred or household deleted before deleting the owner's Auth account. Auth account deletion and account-wide export are separate release work. |
 
+## Android validation client
+
+See [Android shared household validation](SUPABASE_ANDROID_VALIDATION.md) for the opt-in client, access rules and current test coverage. The evidence below describes the original database-only rollout.
+
 ## Client contract and offline behaviour
 
 - Call `household_command` with `p_action`, `p_household` and `p_payload`. `create` needs name; `invite` needs role (editor/viewer); `accept_invite` needs only token; `revoke_invite` needs invite_id. Owner commands are `rename`, `set_role`, `remove_member`, `transfer` and `delete_household`. Non-owners can `leave`. Roles are assigned in Postgres, never from user-editable JWT metadata. Do not log raw invite tokens.
