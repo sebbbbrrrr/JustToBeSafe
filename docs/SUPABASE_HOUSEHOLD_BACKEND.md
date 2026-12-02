@@ -20,3 +20,10 @@ This is a private validation backend for the Android concept; it does not enable
 ## Verification
 
 Run `supabase/tests/household_backend.sql` only as the database operator in the separate validation project. It creates synthetic users and impersonates authenticated users using JWT claim settings, verifies permissions/data paths, and rolls all fixtures back. It does not prove Android integration, real Auth sign-in, token lifecycle, or concurrent-request/device behaviour.
+
+### Validation evidence — 2 December 2026
+
+- The separate London JustInCase project passed a rolled-back full-schema trial, then applied the same SQL atomically in the Supabase SQL Editor. All seven exposed household tables were verified to have row-level security.
+- The role and sync smoke suite passed against the installed backend with four synthetic identities; the post-test query found zero remaining household rows and zero remaining fixture users.
+- Public and anonymous signup were verified off in Auth settings. Confirm email remains on. No Android client, real user or household data was connected.
+- Because the project was not accessible through the scoped connector, the SQL Editor application does not register this migration in CLI history. The Git migration matches the applied SQL. Before using CLI deployment on this same instance, reconcile migration history using the official Supabase CLI after confirming the schema; do not rerun the initial migration here. New environments should apply it normally.
